@@ -5,14 +5,14 @@ description = "Home observatory: Pi 4 + weather + muon + space weather + earthqu
 requires-python = ">=3.11,<3.12"
 dependencies = [
   "pydantic>=2.14.4",
-  "pydantic-settings>=2.16.3",  # GHSA: NestedSecretsSettingsSource symlink read (Dependabot, 2026-06)
+  "pydantic-settings>=2.16.4",  # GHSA: NestedSecretsSettingsSource symlink read (Dependabot, 2026-06)
   "yoyo-migrations>=9.0",
   "structlog>=26.1.0",
   "pyserial>=3.5",
   "sdnotify>=0.3.2",
   "httpx>=0.29.0",
   "defusedxml>=0.7",
-  "fastapi>=0.165.0,<0.166",  # >=0.133 drops upper bound on starlette so we can pin >=1.0.1 below
+  "fastapi>=0.165.1,<0.166",  # >=0.133 drops upper bound on starlette so we can pin >=1.0.1 below
   "starlette>=1.10.0",  # floor clears PYSEC-2026-161 + CVE-2025-62727 (08-11 audit) + form() DoS / hostname-poison (Dependabot, 2026-06)
   "uvicorn[standard]>=0.54.0,<0.55",
   "websockets>=17.4,<18",
