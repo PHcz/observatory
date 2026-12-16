@@ -15,7 +15,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RULES = REPO_ROOT / "deploy" / "nftables" / "observatory.nft"
 BOOTSTRAP = REPO_ROOT / "scripts" / "bootstrap-pi.sh"
-SERVICE_PORTS = ("22", "8000", "1883")
+SERVICE_PORTS = ("22", "8000", "1883", "8443")
 
 
 def _rule_lines() -> list[str]:
@@ -90,3 +90,20 @@ def test_broadcast_noise_is_dropped_before_the_rate_limited_log() -> None:
     # It must come after every accept, so mDNS, DHCP and IGMP still work.
     last_accept = max(i for i, ln in enumerate(lines) if ln.strip().endswith("accept"))
     assert last_accept < silent, "the silent drop must not shadow an accept rule"
+
+
+def test_storyteller_https_is_lan_ipv4_on_wifi_only() -> None:
+    """StoryTeller's HTTPS dashboard (2026-12-16): TCP 8443 from the LAN, IPv4 only.
+
+    Only to the Pi's Wi-Fi address: the packet must arrive on wlan0 and be
+    addressed to an address of wlan0. No IPv6 rule opens 8443.
+    """
+    rules = [ln for ln in _rule_lines() if re.search(r"\b8443\b", ln)]
+    assert len(rules) == 1, f"expected one 8443 rule, got {rules!r}"
+    rule = rules[0]
+    assert rule.endswith("accept")
+    assert 'iifname "wlan0"' in rule
+    assert "ip saddr @lan_v4" in rule
+    assert "fib daddr . iif type local" in rule
+    assert "tcp dport 8443" in rule
+    assert "ip6" not in rule
