@@ -69,3 +69,24 @@ def test_bootstrap_installs_and_enables_the_firewall() -> None:
 def test_bootstrap_pins_ipv6_to_link_local() -> None:
     """A future ISP IPv6 rollout must not hand the Pi a public address silently."""
     assert "ipv6.method link-local" in BOOTSTRAP.read_text()
+
+
+def test_broadcast_noise_is_dropped_before_the_rate_limited_log() -> None:
+    """LAN broadcast/multicast chatter must not use up the drop log (2026-12-16).
+
+    One device's UDP broadcast every ~10 s used all 6 log lines a minute, so a
+    real unicast probe could never appear in the log. Broadcast and multicast
+    that no accept rule matched are dropped without a log line, before the log
+    rule; unicast drops are still logged.
+    """
+    lines = [ln for ln in _chain("input").splitlines() if ln.strip()]
+    silent = next(
+        (i for i, ln in enumerate(lines) if "meta pkttype { broadcast, multicast }" in ln), None
+    )
+    log = next(i for i, ln in enumerate(lines) if "log prefix" in ln)
+    assert silent is not None, "no silent drop for broadcast/multicast"
+    assert "drop" in lines[silent] and "log" not in lines[silent]
+    assert silent < log, "the silent drop must come before the log rule"
+    # It must come after every accept, so mDNS, DHCP and IGMP still work.
+    last_accept = max(i for i, ln in enumerate(lines) if ln.strip().endswith("accept"))
+    assert last_accept < silent, "the silent drop must not shadow an accept rule"

@@ -42,6 +42,12 @@ table inet observatory {
         ip saddr @lan_v4 tcp dport { 22, 8000, 1883 } accept
         ip6 saddr fe80::/10 tcp dport { 22, 8000 } accept
 
+        # LAN broadcast/multicast chatter that no rule above accepts: drop it
+        # without a log line. One device's UDP broadcast every ~10 s used all 6
+        # log lines a minute, so a real unicast probe never reached the log
+        # (2026-12-16). Unicast drops are still logged below.
+        meta pkttype { broadcast, multicast } counter drop
+
         limit rate 6/minute log prefix "obs-fw drop: " level info
         counter drop
     }
