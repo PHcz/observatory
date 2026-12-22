@@ -119,7 +119,12 @@ repos:
       # too (v2.8.0 here vs >=2.10.1 in pyproject).
       - id: pip-audit
         name: pip-audit (project venv)
-        entry: uv run pip-audit
+        # GHSA-rr9w-vmjp-9cg9 (2026-12-22, MODERATE): Pillow <=13.0.0 ImageMath
+        # INT32_MIN / -1 crash from a crafted TIFF. No fixed Pillow yet. Pillow
+        # comes only via matplotlib (extra: analysis); no Observatory code uses
+        # matplotlib, ImageMath or reads TIFFs. REMOVE this ignore once Pillow
+        # ships a fix and uv.lock picks it up.
+        entry: uv run pip-audit --ignore-vuln GHSA-rr9w-vmjp-9cg9
         language: system
         stages: [pre-push]
         pass_filenames: false
