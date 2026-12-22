@@ -20,33 +20,33 @@
     forbush: 'Forbush in progress · significant flux drop',
   };
 
-  $: data = $forbushStore.data;
+  let data = $derived($forbushStore.data);
   // Calm-by-default: with no payload yet, present the Quiet chip.
-  $: state = (data?.state ?? 'quiet') as ForbushState;
+  let state = $derived((data?.state ?? 'quiet') as ForbushState);
   // The backend supplies the awaiting-data detail line when NMDB is absent.
-  $: detail = data?.detail ?? 'Awaiting neutron-monitor data — showing local detector only.';
+  let detail = $derived(data?.detail ?? 'Awaiting neutron-monitor data — showing local detector only.');
   // Only render the secondary detail line when it carries new information
   // beyond the chip label (e.g. the NMDB-absent awaiting-data line). When the
   // backend echoes the locked state label as detail, the chip already says it.
-  $: showDetail = detail !== LABEL[state];
+  let showDetail = $derived(detail !== LABEL[state]);
 
   // NMDB-source staleness from /api/health external.nmdb (fetched_at fallback).
-  $: nmdbHealth = (
+  let nmdbHealth = $derived((
     $healthStore.data?.external as
       | Record<string, { last_event_ts: number | null; staleness_threshold_sec: number } | undefined>
       | undefined
-  )?.nmdb;
-  $: nmdbLastTs = nmdbHealth?.last_event_ts ?? $forbushStore.lastFetchTs ?? null;
-  $: nmdbLevel =
-    nmdbLastTs != null
+  )?.nmdb);
+  let nmdbLastTs = $derived(nmdbHealth?.last_event_ts ?? $forbushStore.lastFetchTs ?? null);
+  let nmdbLevel =
+    $derived(nmdbLastTs != null
       ? deriveStaleness(
           ageSeconds(nmdbLastTs),
           nmdbHealth?.staleness_threshold_sec ?? DEFAULT_STALENESS_THRESHOLD_SEC,
         )
-      : 'fresh';
+      : 'fresh');
 </script>
 
-<section class="section" class:is-stale-amber={nmdbLevel === 'amber'} class:is-stale-red={nmdbLevel === 'red'}>
+<section class={['section', { 'is-stale-amber': nmdbLevel === 'amber', 'is-stale-red': nmdbLevel === 'red' }]}>
   <StalenessCaption lastTs={nmdbLastTs} level={nmdbLevel} />
   <ChartHeader title="FORBUSH INDICATOR" sensor="NMDB · OULU + NOAA SWPC" period={null} />
   <p class="section-sub">Driven primarily by the Oulu neutron-monitor drop with NOAA Kp / solar-wind corroboration; the local detector is secondary confirmation only.</p>

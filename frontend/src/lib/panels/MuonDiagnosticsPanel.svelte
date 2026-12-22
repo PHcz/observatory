@@ -13,8 +13,8 @@
     return { domain: [0, ns.domain[1]] as [number, number], ticks: ns.ticks.filter((v) => v >= 0) };
   }
 
-  let containerA: HTMLDivElement | undefined;
-  let containerB: HTMLDivElement | undefined;
+  let containerA: HTMLDivElement | undefined = $state();
+  let containerB: HTMLDivElement | undefined = $state();
   let observerA: ResizeObserver | undefined;
   let observerB: ResizeObserver | undefined;
   let unsubscribe: (() => void) | undefined;
@@ -32,10 +32,10 @@
     };
   }
 
-  $: data = $muonDiagnosticsStore.data;
+  let data = $derived($muonDiagnosticsStore.data);
   // Empty state: no data yet, or sample_size_minutes < 60 (too little data for meaningful diagnostics)
-  $: isEmptyA = !data || data.dt_histogram.length === 0 || data.sample_size_minutes < 60;
-  $: isEmptyB = !data || data.rate_pmf.length === 0 || data.sample_size_minutes < 60;
+  let isEmptyA = $derived(!data || data.dt_histogram.length === 0 || data.sample_size_minutes < 60);
+  let isEmptyB = $derived(!data || data.rate_pmf.length === 0 || data.sample_size_minutes < 60);
 
   function renderA() {
     if (!containerA) return;
@@ -189,7 +189,7 @@
       {#if isEmptyA}
         <div class="empty-state">No muon data yet.</div>
       {/if}
-      <div bind:this={containerA} class="chart-container" class:hidden={isEmptyA}></div>
+      <div bind:this={containerA} class={['chart-container', { 'hidden': isEmptyA }]}></div>
       <p class="legend">Expected exponential (Poisson)</p>
     </div>
     <!-- Sub-panel B: rate vs Poisson PMF -->
@@ -198,7 +198,7 @@
       {#if isEmptyB}
         <div class="empty-state">No muon data yet.</div>
       {/if}
-      <div bind:this={containerB} class="chart-container" class:hidden={isEmptyB}></div>
+      <div bind:this={containerB} class={['chart-container', { 'hidden': isEmptyB }]}></div>
     </div>
   </div>
 </section>

@@ -63,7 +63,7 @@
     cleanupWeatherDerived?.();
   });
 
-  $: plan = buildRenderPlan($settingsStore.order, $settingsStore.panels);
+  let plan = $derived(buildRenderPlan($settingsStore.order, $settingsStore.panels));
 </script>
 
 <svelte:head>
@@ -79,13 +79,13 @@
     {:else if item.kind === 'twocol'}
       <div class="two-col">
         {#each item.keys as k (k)}
-          {@const TwoColComp = PANEL_COMPONENTS[k]}
-          {#if TwoColComp}<svelte:component this={TwoColComp} />{/if}
+          {const TwoColComp = $derived(PANEL_COMPONENTS[k])}
+          {#if TwoColComp}<TwoColComp />{/if}
         {/each}
       </div>
     {:else}
-      {@const PanelComp = PANEL_COMPONENTS[item.key]}
-      {#if PanelComp}<svelte:component this={PanelComp} />{/if}
+      {const PanelComp = $derived(PANEL_COMPONENTS[item.key])}
+      {#if PanelComp}<PanelComp />{/if}
     {/if}
   {/each}
 

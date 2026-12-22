@@ -8,41 +8,41 @@
   import { aqiBand, uvBand, pollenBand, type PollenType, type Band } from '#lib/utils/airQualityBands.js';
   import type { AirQualityPollen } from '#lib/types.js';
 
-  $: data = $airQualityStore.data;
+  let data = $derived($airQualityStore.data);
 
   // Air-quality source staleness from /api/health (mirrors ForecastPanel).
-  $: aqHealth = (
+  let aqHealth = $derived((
     $healthStore.data?.external as
       | Record<string, { last_event_ts: number | null; staleness_threshold_sec: number } | undefined>
       | undefined
-  )?.air_quality;
-  $: aqLastTs = aqHealth?.last_event_ts ?? data?.fetched_at ?? null;
-  $: aqLevel =
-    aqLastTs != null
+  )?.air_quality);
+  let aqLastTs = $derived(aqHealth?.last_event_ts ?? data?.fetched_at ?? null);
+  let aqLevel =
+    $derived(aqLastTs != null
       ? deriveStaleness(
           ageSeconds(aqLastTs),
           aqHealth?.staleness_threshold_sec ?? DEFAULT_STALENESS_THRESHOLD_SEC,
         )
-      : 'fresh';
+      : 'fresh');
 
-  $: isEmpty = !data;
+  let isEmpty = $derived(!data);
 
   // AQI hero.
-  $: aqiB = data?.aqi != null ? aqiBand(data.aqi) : null;
+  let aqiB = $derived(data?.aqi != null ? aqiBand(data.aqi) : null);
 
   // UV. Band on the rounded value so the displayed "UV {n}" and its band/advice
   // stay consistent (e.g. 5.5 → displayed "UV 6" → High, not Moderate).
-  $: uvRounded = data?.uv != null ? Math.round(data.uv) : null;
-  $: uvB = uvRounded != null ? uvBand(uvRounded) : null;
+  let uvRounded = $derived(data?.uv != null ? Math.round(data.uv) : null);
+  let uvB = $derived(uvRounded != null ? uvBand(uvRounded) : null);
 
   // Pollutant cells. Labels use literal glyphs (Pitfall 6); order locked.
-  $: pollutants = [
+  let pollutants = $derived([
     { label: 'PM2.5', value: data?.pollutants?.pm2_5 ?? null },
     { label: 'PM10', value: data?.pollutants?.pm10 ?? null },
     { label: 'NO₂', value: data?.pollutants?.nitrogen_dioxide ?? null },
     { label: 'O₃', value: data?.pollutants?.ozone ?? null },
     { label: 'SO₂', value: data?.pollutants?.sulphur_dioxide ?? null },
-  ];
+  ]);
 
   // In-season pollen: one row per non-null band; hidden entirely when all null.
   const POLLEN_TYPES: { type: PollenType; key: keyof AirQualityPollen; name: string }[] = [
@@ -53,13 +53,13 @@
     { type: 'olive', key: 'olive_pollen', name: 'Olive' },
     { type: 'ragweed', key: 'ragweed_pollen', name: 'Ragweed' },
   ];
-  $: pollenRows = data?.pollen
+  let pollenRows = $derived(data?.pollen
     ? POLLEN_TYPES.map((p) => {
         const raw = data!.pollen![p.key];
         const band = raw != null ? pollenBand(p.type, raw) : null;
         return band ? { name: p.name, band } : null;
       }).filter((r): r is { name: string; band: Band } => r !== null)
-    : [];
+    : []);
 
   function round(n: number | null | undefined): string {
     return n == null ? '—' : `${Math.round(n)}`;
@@ -67,9 +67,10 @@
 </script>
 
 <section
-  class="air-quality-panel"
-  class:is-stale-amber={aqLevel === 'amber'}
-  class:is-stale-red={aqLevel === 'red'}
+  class={['air-quality-panel', {
+    'is-stale-amber': aqLevel === 'amber',
+    'is-stale-red': aqLevel === 'red',
+  }]}
 >
   <ChartHeader title="AIR QUALITY" sensor="OPEN-METEO" period={null} />
   <!-- "ultraviolet" not "UV" here so the section sub-copy stays clear of the

@@ -5,7 +5,7 @@
   import { niceFloorDomain } from '#lib/charts/domain.js';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  let container: HTMLDivElement | undefined;
+  let container: HTMLDivElement | undefined = $state();
   let observer: ResizeObserver | undefined;
   let unsubscribe: (() => void) | undefined;
 
@@ -21,8 +21,8 @@
     };
   }
 
-  $: data = $muonGainDriftStore.data;
-  $: isEmpty = !data || data.weeks.length < 1;
+  let data = $derived($muonGainDriftStore.data);
+  let isEmpty = $derived(!data || data.weeks.length < 1);
 
   function render() {
     if (!container) return;
@@ -110,7 +110,7 @@
   {#if isEmpty}
     <div class="empty-state">Gain-drift tracking begins after the first week of data.</div>
   {/if}
-  <div bind:this={container} class="chart-container" class:hidden={isEmpty}></div>
+  <div bind:this={container} class={['chart-container', { 'hidden': isEmpty }]}></div>
 </section>
 
 <style>

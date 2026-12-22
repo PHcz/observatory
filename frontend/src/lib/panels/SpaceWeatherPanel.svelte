@@ -7,71 +7,71 @@
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  $: current = $spaceWeatherStore.current;
-  $: kp_index = current?.kp_index ?? null;
-  $: solar_wind_kms = current?.solar_wind_kms ?? null;
-  $: flare_class = current?.flare_class ?? null;
-  $: density = current?.solar_wind_density ?? null;
-  $: bz = current?.imf_bz_nt ?? null;
-  $: bt = current?.imf_bt_nt ?? null;
-  $: protons = current?.proton_flux_10mev ?? null;
-  $: scaleR = current?.noaa_scale_r ?? null;
-  $: scaleS = current?.noaa_scale_s ?? null;
-  $: scaleG = current?.noaa_scale_g ?? null;
-  $: hasScales = scaleR != null && scaleS != null && scaleG != null;
+  let current = $derived($spaceWeatherStore.current);
+  let kp_index = $derived(current?.kp_index ?? null);
+  let solar_wind_kms = $derived(current?.solar_wind_kms ?? null);
+  let flare_class = $derived(current?.flare_class ?? null);
+  let density = $derived(current?.solar_wind_density ?? null);
+  let bz = $derived(current?.imf_bz_nt ?? null);
+  let bt = $derived(current?.imf_bt_nt ?? null);
+  let protons = $derived(current?.proton_flux_10mev ?? null);
+  let scaleR = $derived(current?.noaa_scale_r ?? null);
+  let scaleS = $derived(current?.noaa_scale_s ?? null);
+  let scaleG = $derived(current?.noaa_scale_g ?? null);
+  let hasScales = $derived(scaleR != null && scaleS != null && scaleG != null);
 
   // Sustained southward (negative) Bz is what lets the solar wind couple into
   // Earth's field; around −5 nT and below it starts to matter for aurora.
-  $: bzText = bz == null ? '—' : `${bz < 0 ? '−' : '+'}${Math.abs(bz).toFixed(1)} nT`;
-  $: bzMeta = bz == null
+  let bzText = $derived(bz == null ? '—' : `${bz < 0 ? '−' : '+'}${Math.abs(bz).toFixed(1)} nT`);
+  let bzMeta = $derived(bz == null
     ? 'Interplanetary magnetic field'
     : bz <= -5
       ? `southward · favours aurora${bt != null ? ` · Bt ${bt.toFixed(1)} nT` : ''}`
       : bz < 0
         ? `southward · weak${bt != null ? ` · Bt ${bt.toFixed(1)} nT` : ''}`
-        : `northward · quiet${bt != null ? ` · Bt ${bt.toFixed(1)} nT` : ''}`;
+        : `northward · quiet${bt != null ? ` · Bt ${bt.toFixed(1)} nT` : ''}`);
 
   // ≥10 MeV integral flux defines NOAA's S scale: 10 pfu is S1.
-  $: protonText = protons == null
+  let protonText = $derived(protons == null
     ? '—'
-    : `${protons >= 10 ? protons.toFixed(1) : protons.toPrecision(2)} pfu`;
-  $: protonMeta = protons != null && protons >= 10
+    : `${protons >= 10 ? protons.toFixed(1) : protons.toPrecision(2)} pfu`);
+  let protonMeta = $derived(protons != null && protons >= 10
     ? '≥10 MeV · radiation storm level (S1+)'
-    : '≥10 MeV · background level';
+    : '≥10 MeV · background level');
 
   const SCALE_NAMES = { R: 'radio blackout', S: 'radiation storm', G: 'geomagnetic storm' } as const;
-  $: scalesText = hasScales ? `R${scaleR} · S${scaleS} · G${scaleG}` : '—';
-  $: activeScales = hasScales
+  let scalesText = $derived(hasScales ? `R${scaleR} · S${scaleS} · G${scaleG}` : '—');
+  let activeScales = $derived(hasScales
     ? ([['R', scaleR], ['S', scaleS], ['G', scaleG]] as const)
         .filter(([, level]) => (level ?? 0) > 0)
         .map(([key, level]) => `${key}${level} ${SCALE_NAMES[key]}`)
-    : [];
-  $: scalesMeta = !hasScales
+    : []);
+  let scalesMeta = $derived(!hasScales
     ? 'NOAA scales · 0–5'
     : activeScales.length > 0
       ? activeScales.join(' · ')
-      : 'No storms or blackouts in progress';
+      : 'No storms or blackouts in progress');
 
-  $: flareClassMeta = flare_class == null || flare_class < 'M'
+  let flareClassMeta = $derived(flare_class == null || flare_class < 'M'
     ? 'Last 24h peak · no major activity'
-    : 'Last 24h peak';
+    : 'Last 24h peak');
 
-  $: solarWindMeta = `km/s${density != null ? ` · ${density.toFixed(1)} p/cm³` : ''} · ${
+  let solarWindMeta = $derived(`km/s${density != null ? ` · ${density.toFixed(1)} p/cm³` : ''} · ${
     solar_wind_kms != null && solar_wind_kms >= 600 ? 'elevated' : 'within normal range'
-  }`;
+  }`);
 
-  $: kpMeta = kp_index != null && kp_index >= 5
+  let kpMeta = $derived(kp_index != null && kp_index >= 5
     ? 'Active · storm threshold reached'
-    : 'Quiet · scale 0–9, storm threshold is 5';
+    : 'Quiet · scale 0–9, storm threshold is 5');
 
-  $: noaa = $healthStore.data?.external?.noaa;
-  $: swLastTs = $spaceWeatherStore.current?.ts ?? noaa?.last_event_ts ?? null;
-  $: swLevel = swLastTs != null
+  let noaa = $derived($healthStore.data?.external?.noaa);
+  let swLastTs = $derived($spaceWeatherStore.current?.ts ?? noaa?.last_event_ts ?? null);
+  let swLevel = $derived(swLastTs != null
     ? deriveStaleness(ageSeconds(swLastTs), noaa?.staleness_threshold_sec ?? DEFAULT_STALENESS_THRESHOLD_SEC)
-    : 'fresh';
+    : 'fresh');
 </script>
 
-<section class="space-weather-panel" class:is-stale-amber={swLevel === 'amber'} class:is-stale-red={swLevel === 'red'}>
+<section class={['space-weather-panel', { 'is-stale-amber': swLevel === 'amber', 'is-stale-red': swLevel === 'red' }]}>
   <ChartHeader title="SPACE WEATHER" sensor="NOAA SWPC" period={null} />
   <p class="section-sub">Solar activity affects cosmic ray flux. A geomagnetic storm 24–72 hours from now would typically show as a dip in the muon chart above.</p>
   <StalenessCaption lastTs={swLastTs} level={swLevel} />

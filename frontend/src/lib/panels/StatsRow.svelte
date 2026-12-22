@@ -10,11 +10,11 @@
   import { alertsStore } from '#lib/stores/alerts.js';
   import { weatherDerivedStore } from '#lib/stores/weatherDerived.js';
 
-  $: weather = $weatherStore.current;
+  let weather = $derived($weatherStore.current);
 
-  $: pressureStr = weather?.pressure_hpa != null
+  let pressureStr = $derived(weather?.pressure_hpa != null
     ? weather.pressure_hpa.toFixed(0)
-    : null;
+    : null);
 
   // Real 3-hour tendency from weather history (was hardcoded "steady").
   // MSLP DISPLAY RULE (UI-SPEC §5b, locked plan revision):
@@ -22,78 +22,78 @@
   //   - mslp_adjusted === true  → no qualifier (real altitude reduction applied)
   //   - mslp_adjusted === false → append "(sea-level adj.)" qualifier
   //   - NEVER suppress the value based on mslp_adjusted or altitude.
-  $: mslpSegment = (() => {
+  let mslpSegment = $derived.by(() => {
     const outlook = $weatherDerivedStore.outlook;
     if (!outlook || outlook.mslp_hpa == null) return '';
     const qualifier = outlook.mslp_adjusted ? '' : ' (sea-level adj.)';
     return ` · MSLP ${Math.round(outlook.mslp_hpa)} hPa${qualifier}`;
-  })();
+  });
 
-  $: pressureMeta = `hPa · ${
+  let pressureMeta = $derived(`hPa · ${
     weather?.pressure_hpa != null && weather?.ts != null
       ? tendency($weatherStore.history, 'pressure_hpa', weather.pressure_hpa, weather.ts, 1.0)
       : 'steady'
-  }${mslpSegment}`;
+  }${mslpSegment}`);
 
   // Alert dot: visible when there are active alerts. Colour: --alert if any
   // severity==='alert', otherwise --warn. 8px dot, no text, not interactive.
-  $: activeAlerts = $alertsStore.active;
-  $: hasActiveAlerts = activeAlerts.length > 0;
-  $: alertDotClass = (() => {
+  let activeAlerts = $derived($alertsStore.active);
+  let hasActiveAlerts = $derived(activeAlerts.length > 0);
+  let alertDotClass = $derived.by(() => {
     if (!hasActiveAlerts) return '';
     return activeAlerts.some((a) => a.severity === 'alert')
       ? 'alert-dot--alert'
       : 'alert-dot--warn';
-  })();
+  });
 
-  $: humidityStr = weather?.humidity_pct != null
+  let humidityStr = $derived(weather?.humidity_pct != null
     ? weather.humidity_pct.toFixed(0)
-    : null;
+    : null);
 
-  $: dewPtStr = (weather?.temp_c != null && weather?.humidity_pct != null)
+  let dewPtStr = $derived((weather?.temp_c != null && weather?.humidity_pct != null)
     ? `${dewPointC(weather.temp_c, weather.humidity_pct)}°C`
-    : '—';
+    : '—');
 
-  $: humidityMeta = `${
+  let humidityMeta = $derived(`${
     weather?.humidity_pct != null && weather?.ts != null
       ? tendency($weatherStore.history, 'humidity_pct', weather.humidity_pct, weather.ts, 5)
       : 'steady'
-  } · dew point ${dewPtStr}`;
+  } · dew point ${dewPtStr}`);
 
-  $: dewComfortStr = (weather?.temp_c != null && weather?.humidity_pct != null)
+  let dewComfortStr = $derived((weather?.temp_c != null && weather?.humidity_pct != null)
     ? dewComfort(dewPointC(weather.temp_c, weather.humidity_pct))
-    : null;
+    : null);
 
   // Server-reconciled, pressure-corrected mean over recent complete minutes —
   // not the lossy client rolling-60s count (which under-counts + flickers).
-  $: muonStr = $muonDisplayRate != null
+  let muonStr = $derived($muonDisplayRate != null
     ? $muonDisplayRate.toFixed(0)
-    : null;
+    : null);
 
-  $: luxStr = weather?.lux != null
+  let luxStr = $derived(weather?.lux != null
     ? weather.lux.toFixed(0)
-    : null;
+    : null);
 
   // Determine day/night from lux: >10 lux = day
-  $: weatherHealth = $healthStore.data?.local?.weather;
-  $: weatherLastTs = weather?.ts ?? weatherHealth?.last_event_ts ?? null;
-  $: weatherLevel = (weatherLastTs != null && weatherHealth?.staleness_threshold_sec)
+  let weatherHealth = $derived($healthStore.data?.local?.weather);
+  let weatherLastTs = $derived(weather?.ts ?? weatherHealth?.last_event_ts ?? null);
+  let weatherLevel = $derived((weatherLastTs != null && weatherHealth?.staleness_threshold_sec)
     ? deriveStaleness(ageSeconds(weatherLastTs), weatherHealth.staleness_threshold_sec)
-    : 'fresh';
+    : 'fresh');
 
-  $: maxLuxStr = $maxLuxToday != null
+  let maxLuxStr = $derived($maxLuxToday != null
     ? `max today: ${Math.round($maxLuxToday).toLocaleString()} lux`
-    : 'max today: —';
+    : 'max today: —');
 
-  $: luxMeta = (() => {
+  let luxMeta = $derived.by(() => {
     if (weather?.lux == null) return `night · ${maxLuxStr}`;
     return weather.lux > 10
       ? maxLuxStr
       : `night · ${maxLuxStr}`;
-  })();
+  });
 </script>
 
-<section class="stats-row" aria-label="Statistics" class:is-stale-amber={weatherLevel === 'amber'} class:is-stale-red={weatherLevel === 'red'}>
+<section class={['stats-row', { 'is-stale-amber': weatherLevel === 'amber', 'is-stale-red': weatherLevel === 'red' }]} aria-label="Statistics">
   <div class="stat">
     <div class="stat-label-row">
       <span class="stat-label">Pressure</span>

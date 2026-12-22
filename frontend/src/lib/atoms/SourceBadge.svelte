@@ -1,5 +1,9 @@
 <script lang="ts">
-  export let source: 'usgs' | 'emsc' | 'bgs';
+  interface Props {
+    source: 'usgs' | 'emsc' | 'bgs';
+  }
+
+  let { source }: Props = $props();
 
   const SOURCE_LABEL: Record<string, string> = {
     usgs: 'USGS',

@@ -9,26 +9,26 @@
   import { condition } from '#lib/utils/weatherCodes.js';
   import type { ForecastTempMetric } from '#lib/types.js';
 
-  $: data = $forecastStore.data;
+  let data = $derived($forecastStore.data);
 
   // Forecast source staleness from /api/health (mirrors SpaceWeatherPanel).
   // The `forecast` source appears once the poller + freshness registration
   // exist (10-03); until then the cast keeps svelte-check happy.
-  $: forecastHealth = ($healthStore.data?.external as Record<string, { last_event_ts: number | null; staleness_threshold_sec: number } | undefined> | undefined)?.forecast;
-  $: fcLastTs = forecastHealth?.last_event_ts ?? data?.fetched_at ?? null;
-  $: fcLevel = fcLastTs != null
+  let forecastHealth = $derived(($healthStore.data?.external as Record<string, { last_event_ts: number | null; staleness_threshold_sec: number } | undefined> | undefined)?.forecast);
+  let fcLastTs = $derived(forecastHealth?.last_event_ts ?? data?.fetched_at ?? null);
+  let fcLevel = $derived(fcLastTs != null
     ? deriveStaleness(ageSeconds(fcLastTs), forecastHealth?.staleness_threshold_sec ?? DEFAULT_STALENESS_THRESHOLD_SEC)
-    : 'fresh';
+    : 'fresh');
 
-  $: hourly = data?.hourly ?? [];
-  $: daily = data?.daily ?? [];
-  $: isEmpty = !data || (hourly.length === 0 && daily.length === 0);
+  let hourly = $derived(data?.hourly ?? []);
+  let daily = $derived(data?.daily ?? []);
+  let isEmpty = $derived(!data || (hourly.length === 0 && daily.length === 0));
 
   // vs-actual: the 10-03 router nests temp as {high, low, actual}; the Wave-0
   // RED test feeds a flat {forecast, actual, delta, label}. Normalise to a list
   // of temp metrics the template renders identically.
-  $: vsa = data?.vs_actual ?? null;
-  $: tempMetrics = ((): ForecastTempMetric[] => {
+  let vsa = $derived(data?.vs_actual ?? null);
+  let tempMetrics = $derived.by((): ForecastTempMetric[] => {
     if (!vsa) return [];
     const t = vsa.temp as unknown as Record<string, unknown>;
     if (t && (t.high || t.low)) {
@@ -38,7 +38,7 @@
       return [t as unknown as ForecastTempMetric];
     }
     return [];
-  })();
+  });
 
   function hh(ts: number): string {
     const d = new Date(ts * 1000);
@@ -85,7 +85,7 @@
     return `forecast ${ff} / actual ${aa} (${verdict})`;
   }
 
-  $: vsLines = ((): VsLine[] => {
+  let vsLines = $derived.by((): VsLine[] => {
     if (!vsa) return [];
     const out: VsLine[] = [];
     if (tempMetrics[0]) out.push({ label: 'High', ...tempBody(tempMetrics[0]) });
@@ -105,13 +105,14 @@
       });
     }
     return out;
-  })();
+  });
 </script>
 
 <section
-  class="forecast-panel"
-  class:is-stale-amber={fcLevel === 'amber'}
-  class:is-stale-red={fcLevel === 'red'}
+  class={['forecast-panel', {
+    'is-stale-amber': fcLevel === 'amber',
+    'is-stale-red': fcLevel === 'red',
+  }]}
 >
   <ChartHeader title="LOCAL FORECAST" sensor="OPEN-METEO" period={null} />
   <p class="section-sub">Hourly outlook for the next 24 hours and a 7-day view for home. Forecast-vs-actual below compares today's outlook against what the outside sensor measured.</p>
@@ -168,7 +169,7 @@
       <div class="vs-actual">
         <div class="cell-label block-caption">FORECAST VS ACTUAL</div>
         {#each vsLines as l}
-          <p class="vs-line" class:warn={l.warn}>
+          <p class={['vs-line', { 'warn': l.warn }]}>
             <span class="vs-label">{l.label}</span><span class="vs-body">{l.body}</span>
           </p>
         {/each}

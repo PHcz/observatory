@@ -2,8 +2,8 @@
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
   import { alertsStore } from '#lib/stores/alerts.js';
 
-  $: active = $alertsStore.active;
-  $: recent = $alertsStore.recent;
+  let active = $derived($alertsStore.active);
+  let recent = $derived($alertsStore.recent);
 
   function relativeAge(ts: number): string {
     const diffSec = Math.floor(Date.now() / 1000) - ts;

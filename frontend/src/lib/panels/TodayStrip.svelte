@@ -2,7 +2,7 @@
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
   import { weatherDerivedStore } from '#lib/stores/weatherDerived.js';
 
-  $: today = $weatherDerivedStore.today;
+  let today = $derived($weatherDerivedStore.today);
 
   function fmt(n: number | null | undefined, decimals = 1): string {
     return n != null ? n.toFixed(decimals) : '—';
@@ -10,7 +10,7 @@
 
   // Chips are shown as long as the store has loaded (even with partial data).
   // If today is null entirely, the empty state is shown.
-  $: chips = today
+  let chips = $derived(today
     ? [
         { label: 'High', value: today.high_c != null ? `${fmt(today.high_c)}°C` : '—' },
         { label: 'Low', value: today.low_c != null ? `${fmt(today.low_c)}°C` : '—' },
@@ -33,7 +33,7 @@
               : '—',
         },
       ]
-    : null;
+    : null);
 </script>
 
 <section class="today-strip">

@@ -2,14 +2,24 @@
   import { settingsStore } from '#lib/stores/settings.js';
   import type { PanelKey } from '#lib/utils/settingsSchema.js';
 
-  export let panelKey: PanelKey;
-  export let label: string;
-  export let index: number;
-  export let count: number;
-  export let reorder: (from: number, to: number) => void;
+  interface Props {
+    panelKey: PanelKey;
+    label: string;
+    index: number;
+    count: number;
+    reorder: (from: number, to: number) => void;
+  }
 
-  $: isFirst = index === 0;
-  $: isLast = index === count - 1;
+  let {
+    panelKey,
+    label,
+    index,
+    count,
+    reorder
+  }: Props = $props();
+
+  let isFirst = $derived(index === 0);
+  let isLast = $derived(index === count - 1);
 
   function moveUp() {
     if (!isFirst) reorder(index, index - 1);
@@ -38,14 +48,14 @@
     class="grip"
     data-reorder-handle
     aria-label={`Reorder ${label} (use arrow keys)`}
-    on:keydown={onGripKeydown}
+    onkeydown={onGripKeydown}
   >⠿</button>
 
   <span class="label">{label}</span>
 
   <span class="move-btns">
-    <button type="button" class="move" aria-label={`Move ${label} up`} disabled={isFirst} on:click={moveUp}>↑</button>
-    <button type="button" class="move" aria-label={`Move ${label} down`} disabled={isLast} on:click={moveDown}>↓</button>
+    <button type="button" class="move" aria-label={`Move ${label} up`} disabled={isFirst} onclick={moveUp}>↑</button>
+    <button type="button" class="move" aria-label={`Move ${label} down`} disabled={isLast} onclick={moveDown}>↓</button>
   </span>
 
   <label class="switch-wrap">
@@ -53,7 +63,7 @@
       type="checkbox"
       role="switch"
       checked={$settingsStore.panels[panelKey]}
-      on:change={onToggle}
+      onchange={onToggle}
       aria-label={`Show ${label} panel`}
     />
     <span class="switch" aria-hidden="true"></span>

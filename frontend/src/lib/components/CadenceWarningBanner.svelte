@@ -24,7 +24,7 @@
     return out;
   }
 
-  let dismissed = readDismissed();
+  let dismissed = $state(readDismissed());
 
   function explanation(src: BannerSource, ageMin: number): string {
     if (src === 'weather') {
@@ -40,7 +40,7 @@
     text: string;
   }
 
-  $: warnings = ((): BannerEntry[] => {
+  let warnings = $derived.by((): BannerEntry[] => {
     const local = $healthStore.data?.local;
     if (!local) return [];
     const nowSec = Math.floor(Date.now() / 1000);
@@ -48,17 +48,7 @@
     for (const src of BANNER_SOURCES) {
       const entry = (local as Record<string, { cadence_warning?: boolean; last_event_ts: number | null }>)[src];
       if (!entry) continue;
-      if (!entry.cadence_warning) {
-        // Auto-clear the dismiss state when the condition resolves so the
-        // next time it fires the banner re-appears (per VALIDATION.md).
-        if (typeof sessionStorage !== 'undefined') {
-          sessionStorage.removeItem(`cadence-dismissed-${src}`);
-        }
-        if (dismissed.has(src)) {
-          dismissed = new Set([...dismissed].filter((s) => s !== src));
-        }
-        continue;
-      }
+      if (!entry.cadence_warning) continue;
       if (dismissed.has(src)) continue;
       const ageMinutes =
         entry.last_event_ts != null ? Math.max(0, Math.floor((nowSec - entry.last_event_ts) / 60)) : 0;
@@ -70,7 +60,25 @@
       });
     }
     return out;
-  })();
+  });
+
+  // Auto-clear the dismiss state when the condition resolves so the next time
+  // it fires the banner re-appears (per VALIDATION.md). Kept out of the
+  // $derived above: a derived value must not write state or sessionStorage.
+  $effect(() => {
+    const local = $healthStore.data?.local;
+    if (!local) return;
+    for (const src of BANNER_SOURCES) {
+      const entry = (local as Record<string, { cadence_warning?: boolean } | undefined>)[src];
+      if (!entry || entry.cadence_warning) continue;
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(`cadence-dismissed-${src}`);
+      }
+      if (dismissed.has(src)) {
+        dismissed = new Set([...dismissed].filter((s) => s !== src));
+      }
+    }
+  });
 
   function handleDismiss(src: BannerSource): void {
     if (typeof sessionStorage !== 'undefined') {
@@ -85,7 +93,7 @@
     <span class="dot" aria-hidden="true"></span>
     <strong class="label">{w.label}</strong>
     <span class="text">{w.text}</span>
-    <button class="dismiss" type="button" on:click={() => handleDismiss(w.source)}>Dismiss</button>
+    <button class="dismiss" type="button" onclick={() => handleDismiss(w.source)}>Dismiss</button>
   </div>
 {/each}
 

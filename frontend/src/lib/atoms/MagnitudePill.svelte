@@ -1,15 +1,19 @@
 <script lang="ts">
-  export let magnitude: number | null = null;
+  interface Props {
+    magnitude?: number | null;
+  }
 
-  $: tier = magnitude == null || isNaN(magnitude)
+  let { magnitude = null }: Props = $props();
+
+  let tier = $derived(magnitude == null || isNaN(magnitude)
     ? 'mag-small'
     : magnitude < 4.0
       ? 'mag-small'
       : magnitude < 6.0
         ? 'mag-mod'
-        : 'mag-big';
+        : 'mag-big');
 
-  $: label = magnitude == null || isNaN(magnitude) ? '—' : magnitude.toFixed(1);
+  let label = $derived(magnitude == null || isNaN(magnitude) ? '—' : magnitude.toFixed(1));
 </script>
 
 <span class="magnitude-pill {tier}">{label}</span>

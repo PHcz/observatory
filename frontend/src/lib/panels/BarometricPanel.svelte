@@ -8,23 +8,23 @@
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  let container: HTMLDivElement | undefined;
+  let container: HTMLDivElement | undefined = $state();
   let observer: ResizeObserver | undefined;
   let unsubscribe: (() => void) | undefined;
 
-  $: data = $muonAnalysisStore.data;
+  let data = $derived($muonAnalysisStore.data);
   // No analysis payload at all -> the locked "No muon data yet" empty state.
-  $: isEmpty = !data;
+  let isEmpty = $derived(!data);
   // Fit may be null even with data (too few buckets / too little pressure range);
   // in that case stat values render "—" with the thin-data caveat body, but the
   // header + scatter stay visible.
-  $: fit = data?.barometric ?? null;
+  let fit = $derived(data?.barometric ?? null);
 
   // Signed 2 dp + %/hPa suffix; "—" if no fit.
-  $: betaDisplay = fit != null ? `${fit.beta >= 0 ? '+' : '−'}${Math.abs(fit.beta).toFixed(2)} %/hPa` : '—';
-  $: r2Display = fit != null ? fit.r_squared.toFixed(2) : '—';
-  $: pDisplay =
-    fit != null ? (fit.p_value < 0.001 ? '< 0.001' : fit.p_value.toFixed(3)) : '—';
+  let betaDisplay = $derived(fit != null ? `${fit.beta >= 0 ? '+' : '−'}${Math.abs(fit.beta).toFixed(2)} %/hPa` : '—');
+  let r2Display = $derived(fit != null ? fit.r_squared.toFixed(2) : '—');
+  let pDisplay =
+    $derived(fit != null ? (fit.p_value < 0.001 ? '< 0.001' : fit.p_value.toFixed(3)) : '—');
 
   function render() {
     if (!container) return;
@@ -41,12 +41,12 @@
     container.appendChild(buildBarometricScatterPlot(points, f, container.clientWidth || 600));
   }
 
-  $: muonHealth = $healthStore.data?.local?.muon;
-  $: muonLastTs = muonHealth?.last_event_ts ?? null;
-  $: muonLevel =
-    muonLastTs != null && muonHealth?.staleness_threshold_sec
+  let muonHealth = $derived($healthStore.data?.local?.muon);
+  let muonLastTs = $derived(muonHealth?.last_event_ts ?? null);
+  let muonLevel =
+    $derived(muonLastTs != null && muonHealth?.staleness_threshold_sec
       ? deriveStaleness(ageSeconds(muonLastTs), muonHealth.staleness_threshold_sec)
-      : 'fresh';
+      : 'fresh');
 
   onMount(() => {
     unsubscribe = muonAnalysisStore.subscribe(render);
@@ -63,7 +63,7 @@
   });
 </script>
 
-<section class="section" class:is-stale-amber={muonLevel === 'amber'} class:is-stale-red={muonLevel === 'red'}>
+<section class={['section', { 'is-stale-amber': muonLevel === 'amber', 'is-stale-red': muonLevel === 'red' }]}>
   <ChartHeader title="BAROMETRIC COEFFICIENT" sensor="PICO µ" period="last 7 days" />
   <p class="section-sub">Muon rate falls as atmospheric pressure rises. β captures that pressure response, fitted over the last 7 days from live (uncorrected) rates. Live rate is raw — not dead-time corrected. The offline report is the corrected source of truth.</p>
   <StalenessCaption lastTs={muonLastTs} level={muonLevel} />

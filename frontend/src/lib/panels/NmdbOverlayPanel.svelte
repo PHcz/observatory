@@ -8,13 +8,13 @@
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  let container: HTMLDivElement | undefined;
+  let container: HTMLDivElement | undefined = $state();
   let observer: ResizeObserver | undefined;
   let unsubscribe: (() => void) | undefined;
 
-  $: data = $nmdbStore.data;
+  let data = $derived($nmdbStore.data);
   // Empty when there is no payload OR the NMDB reference series is absent.
-  $: isEmpty = !data || data.series.length === 0;
+  let isEmpty = $derived(!data || data.series.length === 0);
 
   function render() {
     if (!container) return;
@@ -29,19 +29,19 @@
 
   // NMDB-source staleness from /api/health external.nmdb (fetched_at fallback),
   // mirroring AirQualityPanel reading external.air_quality.
-  $: nmdbHealth = (
+  let nmdbHealth = $derived((
     $healthStore.data?.external as
       | Record<string, { last_event_ts: number | null; staleness_threshold_sec: number } | undefined>
       | undefined
-  )?.nmdb;
-  $: nmdbLastTs = nmdbHealth?.last_event_ts ?? data?.fetched_at ?? null;
-  $: nmdbLevel =
-    nmdbLastTs != null
+  )?.nmdb);
+  let nmdbLastTs = $derived(nmdbHealth?.last_event_ts ?? data?.fetched_at ?? null);
+  let nmdbLevel =
+    $derived(nmdbLastTs != null
       ? deriveStaleness(
           ageSeconds(nmdbLastTs),
           nmdbHealth?.staleness_threshold_sec ?? DEFAULT_STALENESS_THRESHOLD_SEC,
         )
-      : 'fresh';
+      : 'fresh');
 
   onMount(() => {
     unsubscribe = nmdbStore.subscribe(render);
@@ -58,7 +58,7 @@
   });
 </script>
 
-<section class="section" class:is-stale-amber={nmdbLevel === 'amber'} class:is-stale-red={nmdbLevel === 'red'}>
+<section class={['section', { 'is-stale-amber': nmdbLevel === 'amber', 'is-stale-red': nmdbLevel === 'red' }]}>
   <ChartHeader title="COSMIC RAY OVERLAY" sensor="NMDB · OULU" period="last 7 days" />
   <p class="section-sub">Local muon flux and the Oulu neutron monitor, each normalised to % of recent baseline so a Forbush dip lines up across both despite very different absolute count rates.</p>
   <p class="caveat">Live rate is raw — not dead-time corrected. The offline report is the corrected source of truth.</p>

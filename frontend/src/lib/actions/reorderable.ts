@@ -1,12 +1,18 @@
 // Zero-dependency pointer-drag reordering for a vertical list. Rows carry
 // [data-reorder-item] + data-index; drag handles carry [data-reorder-handle].
 // Unified mouse + touch via Pointer Events. Commits once, on pointerup.
+// A Svelte 5 attachment: use as {@attach reorderable({ onReorder })}.
+import type { Attachment } from 'svelte/attachments';
+
 interface Params {
   onReorder: (from: number, to: number) => void;
 }
 
-export function reorderable(node: HTMLElement, params: Params) {
-  let onReorder = params.onReorder;
+export function reorderable(params: Params): Attachment<HTMLElement> {
+  return (node) => attach(node, params.onReorder);
+}
+
+function attach(node: HTMLElement, onReorder: Params['onReorder']): () => void {
   let fromIndex = -1;
   let items: HTMLElement[] = [];
   let dragRow: HTMLElement | null = null;
@@ -87,15 +93,10 @@ export function reorderable(node: HTMLElement, params: Params) {
 
   node.addEventListener('pointerdown', onPointerDown);
 
-  return {
-    update(p: Params) {
-      onReorder = p.onReorder;
-    },
-    destroy() {
-      node.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerCancel);
-    },
+  return () => {
+    node.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerCancel);
   };
 }

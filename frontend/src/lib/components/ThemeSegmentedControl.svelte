@@ -16,13 +16,13 @@
 <fieldset class="theme-picker" aria-label="Theme">
   <legend class="visually-hidden">Theme</legend>
   {#each OPTIONS as opt}
-    <label class="seg" class:selected={$settingsStore.theme === opt.value}>
+    <label class={['seg', { 'selected': $settingsStore.theme === opt.value }]}>
       <input
         type="radio"
         name="theme"
         value={opt.value}
         checked={$settingsStore.theme === opt.value}
-        on:change={() => select(opt.value)}
+        onchange={() => select(opt.value)}
         aria-label={opt.ariaLabel}
       />
       <span>{opt.label}</span>

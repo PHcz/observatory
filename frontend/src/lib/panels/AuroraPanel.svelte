@@ -14,16 +14,16 @@
     red:    'Red · Aurora likely tonight',
   };
 
-  $: data = $auroraStore.current;
+  let data = $derived($auroraStore.current);
 
-  $: auroraHealth = $healthStore.data?.external?.aurora;
-  $: auroraLastTs = data?.ts ?? auroraHealth?.last_event_ts ?? null;
-  $: auroraLevel = auroraLastTs != null
+  let auroraHealth = $derived($healthStore.data?.external?.aurora);
+  let auroraLastTs = $derived(data?.ts ?? auroraHealth?.last_event_ts ?? null);
+  let auroraLevel = $derived(auroraLastTs != null
     ? deriveStaleness(ageSeconds(auroraLastTs), auroraHealth?.staleness_threshold_sec ?? DEFAULT_STALENESS_THRESHOLD_SEC)
-    : 'fresh';
+    : 'fresh');
 </script>
 
-<section class="aurora-panel" class:is-stale-amber={auroraLevel === 'amber'} class:is-stale-red={auroraLevel === 'red'}>
+<section class={['aurora-panel', { 'is-stale-amber': auroraLevel === 'amber', 'is-stale-red': auroraLevel === 'red' }]}>
   <StalenessCaption lastTs={auroraLastTs} level={auroraLevel} />
   <ChartHeader title="AURORA VISIBILITY" sensor="AURORAWATCH UK · LANCASTER" period={null} />
 

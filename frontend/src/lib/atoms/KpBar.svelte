@@ -1,18 +1,23 @@
 <script lang="ts">
-  export let kpIndex: number | null = null;
+  interface Props {
+    kpIndex?: number | null;
+  }
+
+  let { kpIndex = null }: Props = $props();
 
   const CELLS = 9;
-  $: filled = kpIndex == null ? 0 : Math.max(0, Math.min(CELLS, Math.ceil(kpIndex)));
-  $: tier = filled <= 3 ? 'low' : filled <= 5 ? 'mid' : 'high';
+  let filled = $derived(kpIndex == null ? 0 : Math.max(0, Math.min(CELLS, Math.ceil(kpIndex))));
+  let tier = $derived(filled <= 3 ? 'low' : filled <= 5 ? 'mid' : 'high');
 </script>
 
 <div class="kp-bar" role="img" aria-label={kpIndex == null ? 'Kp unknown' : `Kp ${kpIndex.toFixed(1)}`}>
   {#each Array(CELLS) as _, i}
     <span
-      class="kp-cell"
-      class:active-low={i < filled && tier === 'low'}
-      class:active-mid={i < filled && tier === 'mid'}
-      class:active-high={i < filled && tier === 'high'}
+      class={['kp-cell', {
+        'active-low': i < filled && tier === 'low',
+        'active-mid': i < filled && tier === 'mid',
+        'active-high': i < filled && tier === 'high',
+      }]}
     ></span>
   {/each}
 </div>

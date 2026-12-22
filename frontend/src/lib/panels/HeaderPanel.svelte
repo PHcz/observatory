@@ -13,7 +13,7 @@
   import { feelsLikeC } from '#lib/utils/heatIndex.js';
 
   // Current local time, updated every minute
-  let currentTimeSec = Math.floor(Date.now() / 1000);
+  let currentTimeSec = $state(Math.floor(Date.now() / 1000));
 
   onMount(() => {
     const interval = setInterval(() => {
@@ -22,27 +22,27 @@
     return () => clearInterval(interval);
   });
 
-  $: tempStr = $weatherStore.current?.temp_c != null
+  let tempStr = $derived($weatherStore.current?.temp_c != null
     ? $weatherStore.current.temp_c.toFixed(1)
-    : null;
+    : null);
 
-  $: nowSec = currentTimeSec;
-  $: hourLocal = new Date(nowSec * 1000).getHours();
+  let nowSec = $derived(currentTimeSec);
+  let hourLocal = $derived(new Date(nowSec * 1000).getHours());
 
-  $: bgsList = $earthquakeStore.recent.filter(e => e.source === 'bgs');
-  $: bgsLastWeek = bgsList.filter(e => e.ts > nowSec - 7 * 86400 && (e.magnitude ?? 0) < 4.0);
-  $: ukSmallQuakeCount = bgsLastWeek.length;
-  $: ukMaxMag = bgsList.length > 0
+  let bgsList = $derived($earthquakeStore.recent.filter(e => e.source === 'bgs'));
+  let bgsLastWeek = $derived(bgsList.filter(e => e.ts > nowSec - 7 * 86400 && (e.magnitude ?? 0) < 4.0));
+  let ukSmallQuakeCount = $derived(bgsLastWeek.length);
+  let ukMaxMag = $derived(bgsList.length > 0
     ? Math.max(0, ...bgsList.map(e => e.magnitude ?? 0))
-    : 0;
+    : 0);
 
-  $: subtitle = composeSubtitle({
+  let subtitle = $derived(composeSubtitle({
     hourLocal,
     pressureTrendHpaPerHr: null, // TODO: compute from history in a later plan
     muonRate: $muonStore.rate,
     ukSmallQuakeCount,
     ukMaxMag,
-  });
+  }));
 
   function moonPhaseName(phase: number): string {
     if (phase < 0.03 || phase >= 0.97) return 'New moon';
@@ -55,40 +55,40 @@
     return 'Waning crescent';
   }
 
-  $: sunriseStr = $astronomyStore
+  let sunriseStr = $derived($astronomyStore
     ? tsToLocalTime($astronomyStore.sunrise_ts)
-    : '—';
-  $: sunsetStr = $astronomyStore
+    : '—');
+  let sunsetStr = $derived($astronomyStore
     ? tsToLocalTime($astronomyStore.sunset_ts)
-    : '—';
-  $: moonPhaseStr = $astronomyStore
+    : '—');
+  let moonPhaseStr = $derived($astronomyStore
     ? `${moonPhaseName($astronomyStore.moon_phase)} · ${Math.round($astronomyStore.moon_illumination_pct)}% illuminated`
-    : '—';
+    : '—');
 
   function moonTime(ts: number | null | undefined): string {
     return ts != null ? tsToLocalTime(ts) : '—';
   }
-  $: moonRiseSetStr = $astronomyStore
+  let moonRiseSetStr = $derived($astronomyStore
     ? `Rise ${moonTime($astronomyStore.moonrise_ts)} · Set ${moonTime($astronomyStore.moonset_ts)}`
-    : '—';
+    : '—');
 
-  $: weatherHealth = $healthStore.data?.local?.weather;
-  $: weatherLastTs = $weatherStore.current?.ts ?? weatherHealth?.last_event_ts ?? null;
-  $: weatherLevel = (weatherLastTs != null && weatherHealth?.staleness_threshold_sec)
+  let weatherHealth = $derived($healthStore.data?.local?.weather);
+  let weatherLastTs = $derived($weatherStore.current?.ts ?? weatherHealth?.last_event_ts ?? null);
+  let weatherLevel = $derived((weatherLastTs != null && weatherHealth?.staleness_threshold_sec)
     ? deriveStaleness(ageSeconds(weatherLastTs), weatherHealth.staleness_threshold_sec)
-    : 'fresh';
+    : 'fresh');
 
   // Feels-like (heat index): show only when temp_c > 0 and both values are present.
   // Wind chill not shown — no wind sensor. (UI-SPEC §5a, RESEARCH Pattern 7)
-  $: feelsLikeStr = (() => {
+  let feelsLikeStr = $derived.by(() => {
     const temp = $weatherStore.current?.temp_c;
     const hum = $weatherStore.current?.humidity_pct;
     if (temp == null || hum == null || temp <= 0) return null;
     return `${Math.round(feelsLikeC(temp, hum))}°C`;
-  })();
+  });
 </script>
 
-<header class="header" class:is-stale-amber={weatherLevel === 'amber'} class:is-stale-red={weatherLevel === 'red'}>
+<header class={['header', { 'is-stale-amber': weatherLevel === 'amber', 'is-stale-red': weatherLevel === 'red' }]}>
   <div class="header-main">
     <span class="hero-overline">Outside · Right now</span>
     <h1 class="hero" aria-label="Current outside temperature">

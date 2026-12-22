@@ -11,15 +11,15 @@
   import { indoorStore } from '#lib/stores/indoor.js';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  let co2El: HTMLDivElement | undefined;
-  let tempEl: HTMLDivElement | undefined;
-  let humEl: HTMLDivElement | undefined;
-  let presEl: HTMLDivElement | undefined;
+  let co2El: HTMLDivElement | undefined = $state();
+  let tempEl: HTMLDivElement | undefined = $state();
+  let humEl: HTMLDivElement | undefined = $state();
+  let presEl: HTMLDivElement | undefined = $state();
   let observers: ResizeObserver[] = [];
   let timer: ReturnType<typeof setInterval> | undefined;
   let history: IndoorPoint[] = [];
 
-  $: roomLabel = ($indoorStore.current?.nodes?.[0]?.node_id ?? 'indoor').replace(/-/g, ' ').toUpperCase();
+  let roomLabel = $derived(($indoorStore.current?.nodes?.[0]?.node_id ?? 'indoor').replace(/-/g, ' ').toUpperCase());
 
   // Reuse the weather chart builders for the shared metrics (temp/humidity/pressure).
   const asWeather = (rows: IndoorPoint[]): WeatherPoint[] =>

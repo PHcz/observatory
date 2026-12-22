@@ -1,13 +1,17 @@
 <script lang="ts">
   import { condition } from '#lib/utils/weatherCodes.js';
 
-  export let code: number | null = null;
+  interface Props {
+    code?: number | null;
+  }
+
+  let { code = null }: Props = $props();
 
   // Resolve the glyph family from the WMO code. The cell wrapping this glyph
   // sets `color: var(--accent)`, so stroke="currentColor" adapts light/dark for
   // free (UI-SPEC §Glyph contract + 10-RESEARCH Pitfall 7). aria-hidden — the
   // adjacent text label carries meaning.
-  $: g = condition(code).glyph;
+  let g = $derived(condition(code).glyph);
 </script>
 
 <svg

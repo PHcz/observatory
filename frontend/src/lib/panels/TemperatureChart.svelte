@@ -10,7 +10,7 @@
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  let container: HTMLDivElement | undefined;
+  let container: HTMLDivElement | undefined = $state();
   let observer: ResizeObserver | undefined;
   let unsubscribe: (() => void) | undefined;
   let stopReseed: (() => void) | undefined;
@@ -52,11 +52,11 @@
     }
   });
 
-  $: weatherHealth = $healthStore.data?.local?.weather;
-  $: tempLastTs = $weatherStore.current?.ts ?? weatherHealth?.last_event_ts ?? null;
-  $: tempLevel = (tempLastTs != null && weatherHealth?.staleness_threshold_sec)
+  let weatherHealth = $derived($healthStore.data?.local?.weather);
+  let tempLastTs = $derived($weatherStore.current?.ts ?? weatherHealth?.last_event_ts ?? null);
+  let tempLevel = $derived((tempLastTs != null && weatherHealth?.staleness_threshold_sec)
     ? deriveStaleness(ageSeconds(tempLastTs), weatherHealth.staleness_threshold_sec)
-    : 'fresh';
+    : 'fresh');
 
   onDestroy(() => {
     if (observer) observer.disconnect();
@@ -66,7 +66,7 @@
   });
 </script>
 
-<section class="section" class:is-stale-amber={tempLevel === 'amber'} class:is-stale-red={tempLevel === 'red'}>
+<section class={['section', { 'is-stale-amber': tempLevel === 'amber', 'is-stale-red': tempLevel === 'red' }]}>
   <ChartHeader title="TEMPERATURE" sensor="OUTSIDE SENSOR" />
   <!-- WS-pushed source: caption permanently hidden, UI-14 (same as MuonChart) -->
   <StalenessCaption lastTs={tempLastTs} level="fresh" />

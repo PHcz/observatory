@@ -4,16 +4,25 @@
   // over it using an astronomically-shaped terminator (see utils/moonGeometry).
   import { moonShadowPath } from '#lib/utils/moonGeometry.js';
 
-  export let phase: number;            // normalised 0=new, 0.5=full
-  export let illuminationPct: number;  // 0–100
-  export let phaseName: string = 'Moon';
-  export let size: number = 56;
+  interface Props {
+    phase: number; // normalised 0=new, 0.5=full
+    illuminationPct: number; // 0–100
+    phaseName?: string;
+    size?: number;
+  }
 
-  $: R = size / 2;
-  $: shadow = moonShadowPath(phase, R, R, R);
-  $: label = `${phaseName}, ${Math.round(illuminationPct)}% illuminated`;
+  let {
+    phase,
+    illuminationPct,
+    phaseName = 'Moon',
+    size = 56
+  }: Props = $props();
+
+  let R = $derived(size / 2);
+  let shadow = $derived(moonShadowPath(phase, R, R, R));
+  let label = $derived(`${phaseName}, ${Math.round(illuminationPct)}% illuminated`);
   // Terminator softening scales with the disc so it reads natural at any size.
-  $: blur = Math.max(0.4, size * 0.012);
+  let blur = $derived(Math.max(0.4, size * 0.012));
 </script>
 
 <svg

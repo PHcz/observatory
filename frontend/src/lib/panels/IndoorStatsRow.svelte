@@ -5,41 +5,42 @@
   import { dewPointC, dewComfort } from '#lib/utils/dewpoint.js';
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
 
-  $: node = $indoorStore.current?.nodes?.[0] ?? null;
-  $: roomLabel = (node?.node_id ?? 'indoor').replace(/-/g, ' ');
+  let node = $derived($indoorStore.current?.nodes?.[0] ?? null);
+  let roomLabel = $derived((node?.node_id ?? 'indoor').replace(/-/g, ' '));
 
   // Staleness — prefer the health source, fall back to the current row's age.
-  $: indoorHealth = $healthStore.data?.local?.indoor ?? null;
-  $: ageS = node?.age_sec ?? null;
-  $: threshold = indoorHealth?.staleness_threshold_sec ?? 240;
-  $: level = ageS == null ? 'fresh' : deriveStaleness(ageS, threshold);
-  $: lastTs = node?.ts ?? indoorHealth?.last_event_ts ?? null;
+  let indoorHealth = $derived($healthStore.data?.local?.indoor ?? null);
+  let ageS = $derived(node?.age_sec ?? null);
+  let threshold = $derived(indoorHealth?.staleness_threshold_sec ?? 240);
+  let level = $derived(ageS == null ? 'fresh' : deriveStaleness(ageS, threshold));
+  let lastTs = $derived(node?.ts ?? indoorHealth?.last_event_ts ?? null);
 
   // CO2 traffic-light band.
-  $: co2 = node?.co2_ppm ?? null;
-  $: band = co2 == null ? 'unknown' : co2 < 800 ? 'good' : co2 < 1200 ? 'moderate' : 'poor';
-  $: co2Verdict = { good: 'Fresh', moderate: 'Stuffy — consider airing', poor: 'Ventilate', unknown: '—' }[band];
+  let co2 = $derived(node?.co2_ppm ?? null);
+  let band = $derived(co2 == null ? 'unknown' : co2 < 800 ? 'good' : co2 < 1200 ? 'moderate' : 'poor');
+  let co2Verdict = $derived({ good: 'Fresh', moderate: 'Stuffy — consider airing', poor: 'Ventilate', unknown: '—' }[band]);
 
   const f = (v: number | null | undefined, d: number): string => (v == null ? null : v.toFixed(d)) as string;
-  $: co2Str = co2 == null ? null : String(co2);
-  $: tempStr = f(node?.temp_c, 1);
-  $: humStr = f(node?.humidity_pct, 0);
-  $: presStr = f(node?.pressure_hpa, 0);
-  $: dewStr =
-    node?.temp_c != null && node?.humidity_pct != null
+  let co2Str = $derived(co2 == null ? null : String(co2));
+  let tempStr = $derived(f(node?.temp_c, 1));
+  let humStr = $derived(f(node?.humidity_pct, 0));
+  let presStr = $derived(f(node?.pressure_hpa, 0));
+  let dewStr =
+    $derived(node?.temp_c != null && node?.humidity_pct != null
       ? `${dewPointC(node.temp_c, node.humidity_pct)}°C`
-      : '—';
-  $: dewComfortStr =
-    node?.temp_c != null && node?.humidity_pct != null
+      : '—');
+  let dewComfortStr =
+    $derived(node?.temp_c != null && node?.humidity_pct != null
       ? dewComfort(dewPointC(node.temp_c, node.humidity_pct))
-      : null;
+      : null);
 </script>
 
 <section
-  class="stats-row"
+  class={['stats-row', {
+    'is-stale-amber': level === 'amber',
+    'is-stale-red': level === 'red',
+  }]}
   aria-label="Indoor air"
-  class:is-stale-amber={level === 'amber'}
-  class:is-stale-red={level === 'red'}
 >
   <div class="stat">
     <div class="stat-label">CO₂ · {roomLabel}</div>

@@ -9,7 +9,7 @@
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  let container: HTMLDivElement | undefined;
+  let container: HTMLDivElement | undefined = $state();
   let observer: ResizeObserver | undefined;
   let unsubWeather: (() => void) | undefined;
   let unsubTheme: (() => void) | undefined;
@@ -42,8 +42,8 @@
     }
   });
 
-  $: weatherHealth = $healthStore.data?.local?.weather;
-  $: lastTs = $weatherStore.current?.ts ?? weatherHealth?.last_event_ts ?? null;
+  let weatherHealth = $derived($healthStore.data?.local?.weather);
+  let lastTs = $derived($weatherStore.current?.ts ?? weatherHealth?.last_event_ts ?? null);
 
   onDestroy(() => {
     observer?.disconnect();

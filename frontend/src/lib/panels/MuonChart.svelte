@@ -1,4 +1,5 @@
 <script lang="ts">
+
   import { onMount, onDestroy } from 'svelte';
   import { muonStore, flushMuonBuffer, seedMuonHistory } from '#lib/stores/muon.js';
   import { fetchMuonHistory } from '#lib/api/rest.js';
@@ -10,7 +11,7 @@
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  let container: HTMLDivElement | undefined;
+  let container: HTMLDivElement | undefined = $state();
   let observer: ResizeObserver | undefined;
   let intervalId: ReturnType<typeof setInterval> | undefined;
   let unsubscribe: (() => void) | undefined;
@@ -57,16 +58,16 @@
     }
   });
 
-  $: muonHealth = $healthStore.data?.local?.muon;
-  $: muonLastTs = $muonStore.history.length > 0
+  let muonHealth = $derived($healthStore.data?.local?.muon);
+  let muonLastTs = $derived($muonStore.history.length > 0
     ? $muonStore.history[$muonStore.history.length - 1].ts
-    : muonHealth?.last_event_ts ?? null;
-  $: muonLevel = (muonLastTs != null && muonHealth?.staleness_threshold_sec)
+    : muonHealth?.last_event_ts ?? null);
+  let muonLevel = $derived((muonLastTs != null && muonHealth?.staleness_threshold_sec)
     ? deriveStaleness(ageSeconds(muonLastTs), muonHealth.staleness_threshold_sec)
-    : 'fresh';
+    : 'fresh');
 
   // ENH-02: anomaly badge — count of bins with a non-null severity flag.
-  $: anomalyCount = $muonStore.history.filter(r => r.anomaly_severity != null).length;
+  let anomalyCount = $derived($muonStore.history.filter(r => r.anomaly_severity != null).length);
 
   // ENH-01: sea-level stat annotation. Average flux_cm2_min over the last few
   // COMPLETE minute buckets (REST-seeded rows from 16-01), excluding the
@@ -76,17 +77,16 @@
   // ~1 sea-level reference, implying the detector is at sea-level rate when it
   // actually runs several× that. Guard against NaN/null so the annotation hides
   // rather than rendering "NaN cm⁻² min⁻¹".
-  let currentFlux: number | null = null;
-  $: {
+  let currentFlux: number | null = $derived.by(() => {
     const nowSec = Date.now() / 1000;
     const complete = $muonStore.history.filter(
       r => r.flux_cm2_min != null && isFinite(r.flux_cm2_min as number) && nowSec - r.ts >= 90,
     );
     const recent = complete.slice(-5);
-    currentFlux = recent.length
+    return recent.length
       ? recent.reduce((sum, r) => sum + (r.flux_cm2_min as number), 0) / recent.length
       : null;
-  }
+  });
 
   onDestroy(() => {
     if (intervalId) clearInterval(intervalId);
@@ -97,7 +97,7 @@
   });
 </script>
 
-<section class="section" class:is-stale-amber={muonLevel === 'amber'} class:is-stale-red={muonLevel === 'red'}>
+<section class={['section', { 'is-stale-amber': muonLevel === 'amber', 'is-stale-red': muonLevel === 'red' }]}>
   <ChartHeader title="MUONS" sensor="PICO µ" />
   <p class="section-sub">Events per minute · raw, not dead-time corrected · atmospheric pressure corrected</p>
   {#if currentFlux != null}

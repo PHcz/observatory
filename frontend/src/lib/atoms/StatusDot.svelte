@@ -1,5 +1,9 @@
 <script lang="ts">
-  export let status: 'green' | 'yellow' | 'amber' | 'red' = 'green';
+  interface Props {
+    status?: 'green' | 'yellow' | 'amber' | 'red';
+  }
+
+  let { status = 'green' }: Props = $props();
 </script>
 
 <span class="status-dot status-{status}" aria-label={status}></span>

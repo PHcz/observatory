@@ -2,7 +2,7 @@
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
   import { weatherDerivedStore } from '#lib/stores/weatherDerived.js';
 
-  $: outlook = $weatherDerivedStore.outlook;
+  let outlook = $derived($weatherDerivedStore.outlook);
 
   // Colour the verdict word per UI-SPEC §5d:
   //   accent  = positive (Settled / Improving / Fine)
@@ -11,15 +11,15 @@
   const POSITIVE_VERDICTS = ['Settled', 'Improving', 'Fine', 'Becoming fine', 'Fair', 'Fair, improving', 'Fair, becoming fine'];
   const NEGATIVE_VERDICTS = ['Stormy', 'Worsening', 'Unsettled', 'Stormy, worsening', 'Becoming unsettled', 'Becoming stormy', 'Rain', 'Rain at times', 'Rain at times, worse later', 'Rain at times, better later', 'Showers', 'Showery, becoming more unsettled'];
 
-  $: verdictColour = (() => {
+  let verdictColour = $derived.by(() => {
     if (!outlook?.verdict) return 'text';
     const v = outlook.verdict;
     if (POSITIVE_VERDICTS.some((p) => v.toLowerCase().includes(p.toLowerCase()))) return 'accent';
     if (NEGATIVE_VERDICTS.some((n) => v.toLowerCase().includes(n.toLowerCase()))) return 'warn';
     return 'text';
-  })();
+  });
 
-  $: directionLabel = outlook?.direction ?? null;
+  let directionLabel = $derived(outlook?.direction ?? null);
 </script>
 
 <section class="zambretti-card">

@@ -8,13 +8,13 @@
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  let container: HTMLDivElement | undefined;
+  let container: HTMLDivElement | undefined = $state();
   let observer: ResizeObserver | undefined;
   let unsubscribe: (() => void) | undefined;
 
-  $: data = $muonAnalysisStore.data;
+  let data = $derived($muonAnalysisStore.data);
   // Empty when there is no analysis payload OR the histogram has no bins yet.
-  $: isEmpty = !data || data.adc_histogram.length === 0;
+  let isEmpty = $derived(!data || data.adc_histogram.length === 0);
 
   function render() {
     if (!container) return;
@@ -28,12 +28,12 @@
   }
 
   // Muon-source staleness from /api/health local.muon.
-  $: muonHealth = $healthStore.data?.local?.muon;
-  $: muonLastTs = muonHealth?.last_event_ts ?? null;
-  $: muonLevel =
-    muonLastTs != null && muonHealth?.staleness_threshold_sec
+  let muonHealth = $derived($healthStore.data?.local?.muon);
+  let muonLastTs = $derived(muonHealth?.last_event_ts ?? null);
+  let muonLevel =
+    $derived(muonLastTs != null && muonHealth?.staleness_threshold_sec
       ? deriveStaleness(ageSeconds(muonLastTs), muonHealth.staleness_threshold_sec)
-      : 'fresh';
+      : 'fresh');
 
   onMount(() => {
     unsubscribe = muonAnalysisStore.subscribe(render);
@@ -50,7 +50,7 @@
   });
 </script>
 
-<section class="section" class:is-stale-amber={muonLevel === 'amber'} class:is-stale-red={muonLevel === 'red'}>
+<section class={['section', { 'is-stale-amber': muonLevel === 'amber', 'is-stale-red': muonLevel === 'red' }]}>
   <ChartHeader title="ADC SPECTRUM" sensor="PICO µ" period="last 7 days" />
   <p class="section-sub">Pulse-height distribution over the last 7 days. The modal bin marks the MIP / Landau peak. ADC is uncalibrated (0–1023) — relative, not energy.</p>
   <StalenessCaption lastTs={muonLastTs} level={muonLevel} />

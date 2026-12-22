@@ -11,7 +11,7 @@
 
   const MAX_ROWS = 10;
 
-  $: quakeLevel = (() => {
+  let quakeLevel = $derived.by(() => {
     const ext = $healthStore.data?.external;
     if (!ext) return 'fresh' as StalenessLevel;
     const levels: StalenessLevel[] = (['usgs', 'emsc', 'bgs'] as const).map(k => {
@@ -22,24 +22,24 @@
     if (levels.includes('red')) return 'red' as StalenessLevel;
     if (levels.includes('amber')) return 'amber' as StalenessLevel;
     return 'fresh' as StalenessLevel;
-  })();
+  });
 
-  $: quakeLastTs = (() => {
+  let quakeLastTs = $derived.by(() => {
     const ext = $healthStore.data?.external;
     if (!ext) return null;
     const tsList = (['usgs', 'emsc', 'bgs'] as const)
       .map(k => ext[k]?.last_event_ts ?? null)
       .filter((t): t is number => t != null);
     return tsList.length > 0 ? Math.max(...tsList) : null;
-  })();
+  });
 
-  $: recent = $earthquakeStore.recent;
-  $: filtered = recent.filter(e => e.source === 'bgs' || (e.magnitude != null && e.magnitude >= 3.0));
-  $: displayed = filtered.slice(0, MAX_ROWS);
-  $: hasMore = filtered.length > MAX_ROWS;
+  let recent = $derived($earthquakeStore.recent);
+  let filtered = $derived(recent.filter(e => e.source === 'bgs' || (e.magnitude != null && e.magnitude >= 3.0)));
+  let displayed = $derived(filtered.slice(0, MAX_ROWS));
+  let hasMore = $derived(filtered.length > MAX_ROWS);
 </script>
 
-<section class="earthquake-list" class:is-stale-amber={quakeLevel === 'amber'} class:is-stale-red={quakeLevel === 'red'}>
+<section class={['earthquake-list', { 'is-stale-amber': quakeLevel === 'amber', 'is-stale-red': quakeLevel === 'red' }]}>
   <ChartHeader title="EARTHQUAKES" sensor="USGS · EMSC" period={null} />
   <p class="section-sub">Magnitude 3.0+ globally, all detectable UK events</p>
   <StalenessCaption lastTs={quakeLastTs} level={quakeLevel} />
@@ -50,8 +50,9 @@
     <div class="quake-rows">
       {#each displayed as e}
         <div
-          class="quake-row"
-          class:is-local={e.is_local}
+          class={['quake-row', {
+            'is-local': e.is_local,
+          }]}
           aria-label={e.is_local ? `Local event: ${e.place ?? ''}` : (e.place ?? '')}
         >
           <MagnitudePill magnitude={e.magnitude} />

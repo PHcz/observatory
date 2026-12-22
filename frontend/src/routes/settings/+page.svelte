@@ -35,7 +35,7 @@
     healthRow: 'System health',
   };
 
-  let announcement = '';
+  let announcement = $state('');
 
   function reorder(from: number, to: number) {
     settingsStore.update((s) => ({ ...s, order: moveItem(s.order, from, to) }));
@@ -43,7 +43,7 @@
     announcement = `Moved ${PANEL_LABELS[order[to]]} to position ${to + 1} of ${order.length}`;
   }
 
-  let storageWarning = false;
+  let storageWarning = $state(false);
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem('__obs_probe__', '1');
@@ -53,7 +53,8 @@
     }
   }
 
-  function handleReset() {
+  function handleReset(e: MouseEvent) {
+    e.preventDefault();
     settingsStore.resetToDefaults();
   }
 </script>
@@ -80,7 +81,7 @@
 
   <section class="settings-section" aria-labelledby="panels-eyebrow">
     <div id="panels-eyebrow" class="eyebrow">PANELS</div>
-    <div class="toggle-stack" use:reorderable={{ onReorder: reorder }}>
+    <div class="toggle-stack" {@attach reorderable({ onReorder: reorder })}>
       {#each $settingsStore.order as key, i (key)}
         <PanelReorderRow
           panelKey={key}
@@ -99,7 +100,7 @@
   <a
     href="#reset"
     class="reset-link"
-    on:click|preventDefault={handleReset}
+    onclick={handleReset}
     aria-label="Reset all settings to defaults"
   >Reset to defaults</a>
 

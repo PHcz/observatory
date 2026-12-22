@@ -1,12 +1,18 @@
 <script lang="ts">
   // Consistent chart header across all panels:
   //   [green TITLE]  [time period]            [SENSOR]
-  //   ^-- left-aligned pair --^      right-aligned --^
-  export let title: string; // e.g. "PRESSURE" (already in display case)
-  export let sensor: string; // e.g. "OUTSIDE SENSOR" / "PICO µ" / "NOAA SWPC"
+
   // Time period sits between title and source. Graph panels use the default;
-  // non-graph panels pass `period={null}` to omit it (title left, source right).
-  export let period: string | null = 'last 24 hours';
+
+  interface Props {
+    //   ^-- left-aligned pair --^      right-aligned --^
+    title: string; // e.g. "PRESSURE" (already in display case)
+    sensor: string; // e.g. "OUTSIDE SENSOR" / "PICO µ" / "NOAA SWPC"
+    // non-graph panels pass `period={null}` to omit it (title left, source right).
+    period?: string | null;
+  }
+
+  let { title, sensor, period = 'last 24 hours' }: Props = $props();
 </script>
 
 <header class="chart-header">

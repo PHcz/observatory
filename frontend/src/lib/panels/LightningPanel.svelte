@@ -6,29 +6,29 @@
   import StalenessCaption from '#lib/atoms/StalenessCaption.svelte';
   import ChartHeader from '#lib/atoms/ChartHeader.svelte';
 
-  $: summary = $lightningStore.summary;
+  let summary = $derived($lightningStore.summary);
   // /api/lightning/summary now emits hourly_buckets (Phase 8 Plan 08-07). Read
   // from summary.hourly_buckets first; fall back to state-level hourlyBuckets
   // (legacy Phase 7 path); final fallback is 24 zeros so the SVG always renders
   // a stable bar count. setLightning's spread-merge (Plan 07-13) preserves
   // hourly_buckets across partial WS frames that omit it.
-  $: summaryBuckets = summary?.hourly_buckets;
-  $: hourlyBuckets = (summaryBuckets && summaryBuckets.length === 24)
+  let summaryBuckets = $derived(summary?.hourly_buckets);
+  let hourlyBuckets = $derived((summaryBuckets && summaryBuckets.length === 24)
     ? summaryBuckets
     : ($lightningStore.hourlyBuckets.length === 24
         ? $lightningStore.hourlyBuckets
-        : new Array(24).fill(0));
+        : new Array(24).fill(0)));
 
-  $: blitz = $healthStore.data?.external?.blitzortung;
-  $: blitzLastTs = summary?.ts ?? blitz?.last_event_ts ?? null;
-  $: blitzLevel = blitzLastTs != null
+  let blitz = $derived($healthStore.data?.external?.blitzortung);
+  let blitzLastTs = $derived(summary?.ts ?? blitz?.last_event_ts ?? null);
+  let blitzLevel = $derived(blitzLastTs != null
     ? deriveStaleness(ageSeconds(blitzLastTs), blitz?.staleness_threshold_sec ?? DEFAULT_STALENESS_THRESHOLD_SEC)
-    : 'fresh';
+    : 'fresh');
 
-  $: isEmpty = summary == null || summary.past_24h === 0;
+  let isEmpty = $derived(summary == null || summary.past_24h === 0);
 
-  $: maxBucket = Math.max(...hourlyBuckets, 1);
-  $: nearestDisplay = summary?.nearest_km != null ? summary.nearest_km.toFixed(0) : '—';
+  let maxBucket = $derived(Math.max(...hourlyBuckets, 1));
+  let nearestDisplay = $derived(summary?.nearest_km != null ? summary.nearest_km.toFixed(0) : '—');
 
   const CELL_W = 100 / 24;
 
@@ -41,17 +41,17 @@
     if (h === 0) h = 12;
     return `${h}${ampm}`;
   }
-  $: axisTicks = (() => {
+  let axisTicks = $derived.by(() => {
     const nowHour = new Date().getHours();
     return [0, 6, 12, 18, 23].map((i) => {
       const hoursAgo = 23 - i;
       const clockHour = ((nowHour - hoursAgo) % 24 + 24) % 24;
       return { left: (i + 0.5) * CELL_W, label: fmtHour(clockHour) };
     });
-  })();
+  });
 </script>
 
-<section class="lightning-panel" class:is-stale-amber={blitzLevel === 'amber'} class:is-stale-red={blitzLevel === 'red'}>
+<section class={['lightning-panel', { 'is-stale-amber': blitzLevel === 'amber', 'is-stale-red': blitzLevel === 'red' }]}>
   <ChartHeader title="LIGHTNING" sensor="BLITZORTUNG · EUROPE" period={null} />
   <p class="section-sub">Real-time strike detection across Europe</p>
   <StalenessCaption lastTs={blitzLastTs} level={blitzLevel} />
@@ -80,9 +80,9 @@
     <div class="sparkline-section">
       <svg viewBox="0 0 100 80" preserveAspectRatio="none" class="sparkline-svg" aria-hidden="true">
         {#each hourlyBuckets as bucket, i}
-          {@const height = maxBucket > 0 ? (bucket / maxBucket) * 80 : 0}
-          {@const x = i * CELL_W}
-          {@const y = 80 - height}
+          {const height = $derived(maxBucket > 0 ? (bucket / maxBucket) * 80 : 0)}
+          {const x = $derived(i * CELL_W)}
+          {const y = $derived(80 - height)}
           <rect
             x={x}
             y={y}
