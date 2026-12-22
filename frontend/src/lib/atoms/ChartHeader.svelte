@@ -24,8 +24,9 @@
 <style>
   .chart-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 12px;
+    gap: 4px 12px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--border);
     margin-bottom: 24px;
@@ -47,7 +48,9 @@
     white-space: nowrap;
   }
   /* Sensor name — muted, pushed to the right edge. No text-transform so the
-     µ in "PICO µ" renders as the micro sign, not an uppercased Greek mu. */
+     µ in "PICO µ" renders as the micro sign, not an uppercased Greek mu.
+     On a narrow phone a long name ("AURORAWATCH UK · LANCASTER") wraps to its
+     own line, still right-aligned, instead of widening the page (2026-12-22). */
   .sensor {
     font-size: 11px;
     font-weight: 600;
