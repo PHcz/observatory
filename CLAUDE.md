@@ -2,7 +2,7 @@
 
 A weather station, particle observatory, and dashboard for terrestrial and space events. Web only. Single visual theme.
 
-Brief updated 23 May 2026. See [observatory_brief.md](observatory_brief.md) for full reference material (shopping list, supplier links, alternatives, external API justifications, reference links).
+See [observatory_brief.md](observatory_brief.md) for full reference material (shopping list, supplier links, alternatives, external API justifications, reference links).
 
 ---
 
@@ -57,17 +57,9 @@ iOS app, additional themes, wind/rain node, air quality node, second muon detect
 
 ---
 
-## Phasing
+## Build history
 
-| Weekend | Task |
-|---|---|
-| 1 | **Wipe and reinstall Pi 4** (fresh Pi OS Lite, 64-bit, Bookworm). Hostname `observatory`, static IP reserved on router. Boot, update, install Mosquitto + SQLite + FastAPI skeleton. Test wiring with a USB-connected BME280 to confirm the pipeline works. Confirm `http://observatory.local:8000` works from laptop. Set up weekly backup cron to a USB stick. |
-| 2 | Configure Pimoroni Enviro Weather: flash latest firmware, run provisioning to set wifi + MQTT broker. Mount in Stevenson screen outside. Verify readings arrive at the Pi's MQTT broker. |
-| 3 | Muon detector setup. PicoMuon = plug and play. |
-| 4 | External API pollers — earthquakes (USGS+EMSC+BGS) and space weather (NOAA). |
-| 5 | Remaining external pollers — lightning and aurora. |
-| 6–7 | SvelteKit web app with `adapter-static`, Hyborg theme. WebSocket live updates. Build locally, deploy to Pi via rsync. |
-| 8+ | Polish, ongoing data collection, decide on Phase 2 additions. |
+The original weekend-by-weekend build plan is in [DIARY.md](DIARY.md).
 
 ---
 
@@ -172,10 +164,10 @@ CREATE TABLE aurora_status (
 CREATE INDEX idx_aurora_ts ON aurora_status(ts);
 ```
 
-**Migrations beyond the v1 schema** (yoyo, in `migrations/`; obs-api does NOT auto-apply — run `apply_migrations()` before restarting on upgrade):
-`0005` forecast (`forecast_hourly`/`forecast_daily`/`forecast_meta`), `0006` `air_quality`+`air_quality_meta`, `0007` `nmdb_counts`+`nmdb_meta`, `0008` `alerts` (threshold-alert log), `0009` `muon_weekly_summary` (weekly MIP-peak gain-drift), `0010` `indoor_air`+`indoor_events` (indoor CO₂ node, multi-node keyed). `0011` extra NOAA columns on `space_weather` (solar-wind density, IMF Bz/Bt, GOES ≥10 MeV protons, NOAA R/S/G scales). Derived weather metrics (Zambretti / MSLP / feels-like / today-so-far) are computed **read-time** — no tables.
+**Migrations beyond the v1 schema** live in `migrations/` (yoyo); what each one adds is in [CHANGELOG.md](CHANGELOG.md). obs-api does not auto-apply them — run `apply_migrations()` before restarting on upgrade.
+Derived weather metrics (Zambretti / MSLP / feels-like / today-so-far) are computed **read-time** — no tables.
 
-Back the database up daily to a USB stick (`obs-backup.timer`): gzip-compressed `observatory-YYYY-MM-DD.db.gz`, 10-day retention, with a separate **weekly** integrity check (`obs-backup-verify.timer`). Restore: `gunzip -c /mnt/backup/observatory-YYYY-MM-DD.db.gz > /var/lib/observatory/restore.db` (not `/tmp` — it is a small tmpfs).
+Back the database up daily to a USB stick (`obs-backup.timer`, 03:00): gzip-compressed `observatory-YYYY-MM-DD.db.gz`, 10-day retention, with a separate weekly integrity check (`obs-backup-verify.timer`, Sunday 04:00). Restore: `gunzip -c /mnt/backup/observatory-YYYY-MM-DD.db.gz > /var/lib/observatory/restore.db` (not `/tmp` — it is a small tmpfs).
 
 ---
 
@@ -272,6 +264,6 @@ doubt, assume a value is sensitive and keep it out of git.
 - **Local-first by design**: even external API polls are cached locally; the dashboard reads from SQLite, never from upstream APIs directly.
 - **PicoMuon has onboard temp/pressure** (BMP280) — pressure-corrected muon flux from a single device, no extra wiring.
 - **Space weather is the most valuable external feed**: it gives muon data context that nothing else does.
-- **Back up the SQLite weekly**. Months of accumulated data is the whole point.
+- **Back up the SQLite daily**. Months of accumulated data is the whole point.
 - **Pi storage strategy**: 32GB microSD as boot/run drive, USB stick as rolling backup target. SSD deferred (poor value at current UK prices for <10GB/year write workload).
 - When returning to this after a break: re-read this file, then `observatory_brief.md` for the supplier/reference detail.
