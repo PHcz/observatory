@@ -30,7 +30,7 @@ dev = [
   "pip-audit>=2.10.1",
   "pre-commit>=4.7.0",
   "types-PyYAML",
-  "testcontainers[mqtt]>=4.15.0,<5",
+  "testcontainers[mqtt]>=4.16.0,<5",
 ]
 analysis = [
   "polars>=2.2.0",
@@ -52,7 +52,7 @@ dev = [
   "pip-audit>=2.10.1",
   "pre-commit>=4.7.0",
   "types-PyYAML",
-  "testcontainers[mqtt]>=4.15.0,<5",
+  "testcontainers[mqtt]>=4.16.0,<5",
 ]
 
 [build-system]
