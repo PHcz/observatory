@@ -362,3 +362,45 @@ def test_ws_snapshot_is_built_off_the_event_loop(
         with client.websocket_connect("/ws") as ws:
             ws.receive_json()
     assert on_loop == [False]
+
+
+# ---------------------------------------------------------------------------
+# Slot leak: a client that is gone before the snapshot is sent must not keep
+# its slot. Seen on the Pi 2027-01-02: 13 phantom clients after browser tests
+# closed pages during the snapshot, so real dashboards got 403 at the cap.
+# ---------------------------------------------------------------------------
+
+
+def test_ws_slot_is_released_when_the_snapshot_fails(
+    ws_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from observatory.api.routers.ws import connected_clients
+
+    def broken(conn: Any) -> dict[str, Any]:
+        raise RuntimeError("snapshot failed")
+
+    monkeypatch.setattr("observatory.api.routers.ws.build_current_snapshot", broken)
+    with TestClient(ws_app) as client:
+        with pytest.raises(Exception):  # noqa: B017 — any failure path will do
+            with client.websocket_connect("/ws") as ws:
+                ws.receive_json()
+        time.sleep(0.05)
+    assert connected_clients == {}
+
+
+def test_ws_slot_is_released_when_the_client_leaves_during_the_snapshot(
+    ws_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from observatory.api.routers.current import build_current_snapshot as real
+    from observatory.api.routers.ws import connected_clients
+
+    def slow(conn: Any) -> dict[str, Any]:
+        time.sleep(0.3)
+        return real(conn)
+
+    monkeypatch.setattr("observatory.api.routers.ws.build_current_snapshot", slow)
+    with TestClient(ws_app) as client:
+        with client.websocket_connect("/ws"):
+            pass  # close before the snapshot arrives
+        time.sleep(0.6)
+    assert connected_clients == {}

@@ -153,12 +153,6 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         total_clients=len(connected_clients),
     )
 
-    # --- Snapshot on connect ---
-    # SQLite off the event loop: a slow snapshot must not stall every other
-    # client and the systemd watchdog ping (audit F12).
-    snapshot = await asyncio.to_thread(_snapshot)
-    await ws.send_json({"type": "snapshot", "data": snapshot, "ts": int(time.time())})
-
     # --- Three concurrent coroutines ---
     # We use asyncio.gather with return_exceptions=True so that when one loop
     # raises WebSocketDisconnect (or returns on heartbeat timeout), the gather
@@ -223,7 +217,17 @@ async def websocket_endpoint(ws: WebSocket) -> None:
                     pass
                 return
 
+    # Everything after registration sits inside this try, so the slot is
+    # always released. The snapshot used to run before it: a client that left
+    # (or a snapshot that failed) during that step kept its slot until the next
+    # restart, and enough of those filled the cap (Pi, 2027-01-02).
     try:
+        # --- Snapshot on connect ---
+        # SQLite off the event loop: a slow snapshot must not stall every other
+        # client and the systemd watchdog ping (audit F12).
+        snapshot = await asyncio.to_thread(_snapshot)
+        await ws.send_json({"type": "snapshot", "data": snapshot, "ts": int(time.time())})
+
         await asyncio.gather(
             send_loop(),
             recv_loop(),
